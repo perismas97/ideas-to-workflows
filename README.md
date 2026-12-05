@@ -1,4 +1,4 @@
-# Automation Workflows Lab | n8n, Salesforce, APIs & AI
+# Automation Workflows Lab | n8n, Salesforce, Docker
 
 Hands-on, reproducible automation workflows and system integrations. Each project documents its problem, architecture, setup, security considerations, and results.
 
