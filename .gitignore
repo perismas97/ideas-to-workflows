@@ -1,0 +1,21 @@
+# Environment/secrets
+.env
+.env.*
+!.env.example
+**/*secret*
+**/*token*
+**/credentials*.json
+*.pem
+*.key
+
+# Local databases and Docker storage
+*.sqlite
+*.db
+*.vhdx
+node_modules/
+.DS_Store
+Thumbs.db
+
+# Do not publish actual audit exports
+**/private/
+**/exports/

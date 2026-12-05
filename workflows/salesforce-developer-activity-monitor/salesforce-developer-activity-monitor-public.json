@@ -1,0 +1,249 @@
+{
+  "name": "Salesforce Developer Activity Monitor",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1f05ad57-570e-4923-9b06-b7d042ebc0ea",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "resource": "search",
+        "query": "SELECT Id, CreatedDate, CreatedBy.Name,        CreatedBy.Username, Action, Section, Display FROM SetupAuditTrail WHERE CreatedDate = LAST_N_DAYS:5 ORDER BY CreatedDate DESC"
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "b2350ca5-b68c-4664-aed7-38ce4c07f38b",
+      "name": "Perform a query"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "af4a2d36-2d0c-430a-bebe-cfea27198603",
+              "name": "Developer",
+              "value": "={{ $json.CreatedBy.Name }}",
+              "type": "string"
+            },
+            {
+              "id": "02411a8e-0c9b-4c79-a931-5bc078b610cc",
+              "name": "ChangeId",
+              "value": "={{ $json.Id }}",
+              "type": "string"
+            },
+            {
+              "id": "7687e455-304b-494e-b951-e4a514ee07e1",
+              "name": "Date",
+              "value": "={{ $json.CreatedDate }}",
+              "type": "string"
+            },
+            {
+              "id": "3869878b-0671-4497-b61b-665b351e038c",
+              "name": "Username",
+              "value": "={{ $json.CreatedBy.Username }}",
+              "type": "string"
+            },
+            {
+              "id": "bdc49b5e-9590-4b4b-b60f-01eadd0df05d",
+              "name": "Action",
+              "value": "={{ $json.Action }}",
+              "type": "string"
+            },
+            {
+              "id": "e82c8f74-3878-4968-ada1-866301a06c03",
+              "name": "Section",
+              "value": "={{ $json.Section }}",
+              "type": "string"
+            },
+            {
+              "id": "c1b487b2-6e3c-4ef9-9b95-e438096f8bbc",
+              "name": "Description",
+              "value": "={{ $json.Display }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        368,
+        -16
+      ],
+      "id": "c6c39ef5-ae5e-4aed-bed6-bdf3e5898a44",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a6c6aec2-41f0-4aac-9b14-5d77ef31f6ba",
+              "leftValue": "={{ $json.Username }}",
+              "rightValue": "REPLACE_WITH_YOUR_SALESFORCE_USERNAME",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        592,
+        -16
+      ],
+      "id": "c936550d-26d2-4db9-9068-626a1a1bca68",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "field": "ChangeId"
+            }
+          ]
+        },
+        "fieldsToSplitBy": "Section",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        816,
+        -16
+      ],
+      "id": "a8e34e20-1204-42e1-b97b-e9a85086ca3c",
+      "name": "Summarize"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst summary = $input.all().map(item => item.json);\nconst changes = $('Filter').all().map(item => item.json);\n\n// Escape text before inserting it into HTML\nfunction escapeHtml(value) {\n  return String(value ?? '').replace(/[&<>\"']/g, char => ({\n    '&': '&amp;',\n    '<': '&lt;',\n    '>': '&gt;',\n    '\"': '&quot;',\n    \"'\": '&#39;'\n  })[char]);\n}\n\nconst totalChanges = changes.length;\nconst categoryCount = summary.length;\n\nconst categoryRows = summary.map(item => `\n  <tr>\n    <td>${escapeHtml(item.Section)}</td>\n    <td>${Number(item.count_ChangeId) || 0}</td>\n  </tr>\n`).join('');\n\nconst detailRows = [...changes]\n  .sort((a, b) => String(b.Date).localeCompare(String(a.Date)))\n  .map(item => `\n    <tr>\n      <td>${escapeHtml(item.Date)}</td>\n      <td>${escapeHtml(item.Developer)}</td>\n      <td>${escapeHtml(item.Section)}</td>\n      <td>${escapeHtml(item.Action)}</td>\n      <td>${escapeHtml(item.Description)}</td>\n    </tr>\n  `).join('');\n\nconst html = `\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Salesforce Developer Activity Report</title>\n  <style>\n    body {\n      font-family: Arial, sans-serif;\n      background: #f5f7fb;\n      color: #243247;\n      padding: 30px;\n    }\n    .container {\n      max-width: 1100px;\n      margin: auto;\n      background: white;\n      padding: 30px;\n      border-radius: 12px;\n    }\n    h1 { color: #123b75; }\n    h2 { margin-top: 35px; }\n    .stats {\n      display: flex;\n      gap: 20px;\n      margin: 25px 0;\n    }\n    .stat {\n      background: #eef4ff;\n      padding: 20px;\n      border-radius: 8px;\n      flex: 1;\n    }\n    .stat strong {\n      display: block;\n      font-size: 30px;\n      margin-top: 10px;\n    }\n    table {\n      width: 100%;\n      border-collapse: collapse;\n      margin-top: 15px;\n    }\n    th, td {\n      border-bottom: 1px solid #ddd;\n      text-align: left;\n      padding: 12px;\n      font-size: 13px;\n      overflow-wrap: anywhere;\n    }\n    th { background: #eaf1fb; }\n  </style>\n</head>\n<body>\n  <div class=\"container\">\n    <h1>Salesforce Developer Activity Report</h1>\n    <p>Setup Audit Trail - Last 5 Days</p>\n\n    <div class=\"stats\">\n      <div class=\"stat\">\n        Total Changes\n        <strong>${totalChanges}</strong>\n      </div>\n      <div class=\"stat\">\n        Setup Categories\n        <strong>${categoryCount}</strong>\n      </div>\n    </div>\n\n    <h2>Changes by Section</h2>\n    <table>\n      <tr><th>Section</th><th>Changes</th></tr>\n      ${categoryRows}\n    </table>\n\n    <h2>Detailed Activity</h2>\n    <table>\n      <tr>\n        <th>Date</th>\n        <th>Developer</th>\n        <th>Section</th>\n        <th>Action</th>\n        <th>Description</th>\n      </tr>\n      ${detailRows}\n    </table>\n  </div>\n</body>\n</html>\n`;\n\nreturn [{\n  json: {\n    reportName: 'Salesforce Developer Activity Report',\n    totalChanges,\n    categoryCount,\n    html\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        -16
+      ],
+      "id": "e95dbc35-9aad-4fbd-8f2c-7ba682585bc8",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "html",
+        "options": {
+          "encoding": "utf8",
+          "fileName": "salesforce-developer-activity.html"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        1264,
+        -16
+      ],
+      "id": "a8f3c461-1d9c-489c-afed-83f76984a766",
+      "name": "Convert to File"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Perform a query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Perform a query": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Summarize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}
