@@ -1,6 +1,6 @@
 # Automation Workflows Lab | n8n, Salesforce, Docker
 
-Hands-on, reproducible automation workflows and system integrations. Each project documents its problem, architecture, setup, security considerations, and results.
+Turning ideas into practical automation workflows through hands-on experiments with n8n, Salesforce, Docker, and other technologies.
 
 ## Projects
 
